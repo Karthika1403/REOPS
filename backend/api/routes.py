@@ -36,6 +36,7 @@ from backend.models.advanced_training import (
 )
 from backend.models.training import get_all_runs
 from backend.rag.embedder import get_all_documents
+
 router = APIRouter()
 
 
@@ -48,7 +49,7 @@ def root():
     return {"message": "FlowOps AI is running 🚀"}
 
 
-# ✅ MAIN WORKFLOW API
+# MAIN WORKFLOW API
 @router.post("/execute")
 def execute_workflow(request: dict):
     try:
@@ -157,7 +158,7 @@ def memory_stats():
     return get_memory_stats()
 
 
-# ✅ EXECUTION NEXUS ROUTES
+# EXECUTION NEXUS ROUTES
 @router.get("/executions/active")
 def active_executions():
     return {"executions": get_active_executions()}
@@ -180,11 +181,11 @@ def execution_detail(exec_id: str):
         return {"error": "Execution not found"}
     return exe
 
+
 @router.get("/agents")
 def get_agents():
     active = get_active_executions()
-    
-    # Determine which agent is currently active
+
     busy_actions = set()
     for exe in active:
         for step in exe["steps"]:
@@ -210,6 +211,8 @@ def get_agents():
             "status": "active" if active else "idle"
         }
     }
+
+
 @router.get("/datasets/builtin")
 def get_builtin_datasets():
     return {"datasets": list_builtin_datasets()}
@@ -258,11 +261,11 @@ def dataset_preview(dataset_id: str):
         return get_dataset_preview(dataset_id)
     except Exception as e:
         return {"error": str(e)}
-    
+
+
 @router.get("/datasets/openml/suggestions")
 def openml_suggestions():
     return {"topics": list(TOPIC_SUGGESTIONS.keys())}
-
 
 
 @router.get("/models/catalog")
@@ -321,7 +324,6 @@ def run_detail(run_id: str):
 def remove_run(run_id: str):
     success = delete_run(run_id)
     return {"success": success}
-
 
 
 @router.post("/reports/generate")
@@ -392,7 +394,6 @@ def suggest_models(dataset_id: str, target_column: str, task_type: str):
     return get_ai_suggestions(dataset_id, target_column, task_type)
 
 
-
 @router.get("/research-feed")
 def research_feed():
     from groq import Groq
@@ -400,6 +401,7 @@ def research_feed():
     from duckduckgo_search import DDGS
     import json as json_lib
     from datetime import datetime
+
     load_dotenv()
     client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
@@ -456,9 +458,11 @@ CRITICAL: Only include conferences where the event date is AFTER {today}. Maximu
             model="openai/gpt-oss-120b",
             messages=[{"role": "user", "content": prompt}]
         )
+
         raw = completion.choices[0].message.content.strip()
         raw = raw.replace("```json", "").replace("```", "").strip()
         return json_lib.loads(raw)
+
     except Exception as e:
         return {"conferences": [], "error": str(e)}
 
@@ -470,6 +474,7 @@ def research_frontiers():
     from duckduckgo_search import DDGS
     import json as json_lib
     from datetime import datetime
+
     load_dotenv()
     client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
@@ -478,12 +483,13 @@ def research_frontiers():
 
     try:
         results = []
+
         # Search for very recent papers — last 3 months
         with DDGS() as ddgs:
             for r in ddgs.text(
                 f"AI ML deep learning breakthrough research paper {current_year}",
                 max_results=10,
-                timelimit="m"  # past month
+                timelimit="m"
             ):
                 results.append(r.get("body", "") + " " + r.get("title", ""))
 
@@ -536,22 +542,25 @@ CRITICAL: Only include items from {current_year}. Be specific about achievements
             model="openai/gpt-oss-120b",
             messages=[{"role": "user", "content": prompt}]
         )
+
         raw = completion.choices[0].message.content.strip()
         raw = raw.replace("```json", "").replace("```", "").strip()
         return json_lib.loads(raw)
-        except Exception as e:
+
+    except Exception as e:
         import traceback
-    
+
         print("========== RESEARCH FRONTIER ERROR ==========")
         print("Error:", str(e))
         traceback.print_exc()
         print("=============================================")
-    
+
         return {
             "frontiers": [],
             "success": False,
             "error": str(e)
         }
+
 
 @router.post("/research-assistant")
 def research_assistant(request: dict):
@@ -559,6 +568,7 @@ def research_assistant(request: dict):
     from dotenv import load_dotenv
     from duckduckgo_search import DDGS
     import json as json_lib
+
     load_dotenv()
     client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
@@ -569,11 +579,13 @@ def research_assistant(request: dict):
     docs = get_all_documents()
     mem_stats = get_memory_stats()
 
-    # Web search for research questions
     web_context = ""
-    research_keywords = ["paper", "conference", "model", "algorithm", "technique",
-                        "research", "state of the art", "sota", "benchmark", "dataset",
-                        "transformer", "diffusion", "llm", "reinforcement", "neural"]
+    research_keywords = [
+        "paper", "conference", "model", "algorithm", "technique",
+        "research", "state of the art", "sota", "benchmark", "dataset",
+        "transformer", "diffusion", "llm", "reinforcement", "neural"
+    ]
+
     needs_web = any(kw in query.lower() for kw in research_keywords)
 
     if needs_web:
@@ -609,30 +621,47 @@ INSTRUCTIONS:
 - Keep responses concise but complete — max 4 paragraphs"""
 
     messages = []
+
     for msg in history[-6:]:
         messages.append({"role": msg["role"], "content": msg["text"]})
+
     messages.append({"role": "user", "content": query})
 
     completion = client.chat.completions.create(
         model="openai/gpt-oss-120b",
         messages=[{"role": "system", "content": system_prompt}] + messages
     )
+
     return {"response": completion.choices[0].message.content}
+
+
 @router.get("/recent-experiments")
 def recent_experiments():
     try:
         runs = get_all_runs()
         recent = runs[:5]
         summary = []
+
         for r in recent:
             primary_metric = None
+
             if r.get("metrics"):
                 if "accuracy" in r["metrics"]:
-                    primary_metric = {"name": "Accuracy", "value": r["metrics"]["accuracy"]}
+                    primary_metric = {
+                        "name": "Accuracy",
+                        "value": r["metrics"]["accuracy"]
+                    }
                 elif "r2_score" in r["metrics"]:
-                    primary_metric = {"name": "R² Score", "value": r["metrics"]["r2_score"]}
+                    primary_metric = {
+                        "name": "R² Score",
+                        "value": r["metrics"]["r2_score"]
+                    }
                 elif "silhouette_score" in r["metrics"]:
-                    primary_metric = {"name": "Silhouette", "value": r["metrics"]["silhouette_score"]}
+                    primary_metric = {
+                        "name": "Silhouette",
+                        "value": r["metrics"]["silhouette_score"]
+                    }
+
             summary.append({
                 "model_name": r.get("model_name"),
                 "dataset_id": r.get("dataset_id"),
@@ -641,6 +670,8 @@ def recent_experiments():
                 "duration": r.get("duration_seconds"),
                 "created_at": r.get("created_at")
             })
+
         return {"experiments": summary}
+
     except Exception as e:
         return {"experiments": [], "error": str(e)}
