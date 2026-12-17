@@ -398,7 +398,7 @@ def suggest_models(dataset_id: str, target_column: str, task_type: str):
 def research_feed():
     from groq import Groq
     from dotenv import load_dotenv
-    from duckduckgo_search import DDGS
+    from ddgs import DDGS
     import json as json_lib
     from datetime import datetime
 
@@ -471,7 +471,7 @@ CRITICAL: Only include conferences where the event date is AFTER {today}. Maximu
 def research_frontiers():
     from groq import Groq
     from dotenv import load_dotenv
-    from duckduckgo_search import DDGS
+    from ddgs import DDGS
     import json as json_lib
     from datetime import datetime
 
