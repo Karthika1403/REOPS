@@ -539,19 +539,19 @@ CRITICAL: Only include items from {current_year}. Be specific about achievements
         raw = completion.choices[0].message.content.strip()
         raw = raw.replace("```json", "").replace("```", "").strip()
         return json_lib.loads(raw)
-    except Exception as e:
-    import traceback
-
-    print("========== RESEARCH FRONTIER ERROR ==========")
-    print("Error:", str(e))
-    traceback.print_exc()
-    print("=============================================")
-
-    return {
-        "frontiers": [],
-        "success": False,
-        "error": str(e)
-    }
+        except Exception as e:
+        import traceback
+    
+        print("========== RESEARCH FRONTIER ERROR ==========")
+        print("Error:", str(e))
+        traceback.print_exc()
+        print("=============================================")
+    
+        return {
+            "frontiers": [],
+            "success": False,
+            "error": str(e)
+        }
 
 @router.post("/research-assistant")
 def research_assistant(request: dict):
