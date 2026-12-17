@@ -1,7 +1,6 @@
 from fastapi import APIRouter, UploadFile, File
 import shutil
 import os
-from duckduckgo_search import DDGS
 from ddgs import DDGS
 from pydantic import BaseModel
 from backend.agents.llm_planner import AGENT_REGISTRY
